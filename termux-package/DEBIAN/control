@@ -1,0 +1,10 @@
+Package: ez
+Version: 0.1.0
+Architecture: all
+Maintainer: EZ contributors
+Depends: python, termux-tools
+Section: utils
+Priority: optional
+Description: EZ command language for Termux
+ A convenient command layer for managing files,
+ projects, Git repositories and Termux packages.

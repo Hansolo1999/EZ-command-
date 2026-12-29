@@ -1,0 +1,37 @@
+#!/data/data/com.termux/files/usr/bin/sh
+
+BASHRC="$HOME/.bashrc"
+touch "$BASHRC"
+
+if ! grep -q '^command_not_found_handle()' "$BASHRC"; then
+cat >> "$BASHRC" <<'EOT'
+
+# EZ COMMAND LAYER
+command_not_found_handle() {
+    "$PREFIX/bin/ez" "$@"
+}
+EOT
+fi
+
+if ! grep -q '^go()' "$BASHRC"; then
+cat >> "$BASHRC" <<'EOT'
+
+# EZ NAVIGATION
+go() {
+    local target
+    target=$("$PREFIX/bin/ez" resolve-path "$@") || return
+    cd -- "$target"
+}
+EOT
+fi
+
+if ! grep -q '^back()' "$BASHRC"; then
+cat >> "$BASHRC" <<'EOT'
+
+back() {
+    cd ..
+}
+EOT
+fi
+
+exit 0
