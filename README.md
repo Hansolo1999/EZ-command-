@@ -83,3 +83,31 @@ The number refers to the latest saved selection.
 ## Launch
 
     ez help
+
+## Installation
+
+### First-time installation
+
+Copy and paste this entire block into Termux:
+
+```bash
+pkg update
+pkg install gnupg curl
+mkdir -p $PREFIX/etc/apt/keyrings
+curl -fsSL https://hansolo1999.github.io/EZ-command-/apt/ez-repo-public.asc | gpg --dearmor > $PREFIX/etc/apt/keyrings/ez-repo.gpg
+echo "deb [signed-by=$PREFIX/etc/apt/keyrings/ez-repo.gpg] https://hansolo1999.github.io/EZ-command-/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez.list
+pkg update
+pkg install ez
+```
+
+### Future installations
+
+```bash
+pkg install ez
+```
+
+### Update EZ
+
+```bash
+pkg update && pkg upgrade ez
+```
