@@ -1,4 +1,4 @@
 ez.backup
 __pycache__/
 *.pyc
-*.deb
+/ez_*.deb

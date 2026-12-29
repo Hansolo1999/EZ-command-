@@ -1,0 +1,13 @@
+Package: ez
+Version: 0.1.0
+Architecture: all
+Maintainer: EZ contributors
+Depends: python, termux-tools
+Section: utils
+Priority: optional
+Description: EZ command language for Termux
+ A convenient command layer for managing files,
+ projects, Git repositories and Termux packages.
+Filename: pool/main/e/ez_0.1.0_all.deb
+Size: 5624
+SHA256: 3c93f1a18803d56ce795b286df54404afc6e0c8bfbdb2a66ffd7126d38a36498

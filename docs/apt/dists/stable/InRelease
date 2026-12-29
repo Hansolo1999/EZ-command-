@@ -1,0 +1,28 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Origin: EZ
+Label: EZ Termux Repository
+Suite: stable
+Codename: stable
+Architectures: aarch64
+Components: main
+Description: EZ command language for Termux
+Date: Tue, 29 Dec 2026 08:27:25 UTC
+SHA256:
+ 2841ed9fbb2974a4d72f1289b3a24230e9753541daf9f5bbc9262198a9871684 401 main/binary-aarch64/Packages
+ 389a6fd7934b6955054fbd78d5068239fd6df3554fcdcdf0f9f3c5cfcc85578c 325 main/binary-aarch64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQHPBAEBCAA5FiEEqt+/femNqcK6S31jPMU5FKsNQbcFAmszckkbFIAAAAAABAAO
+bWFudTIsMi41KzEuMTIsMywyAAoJEDzFORSrDUG3uCsMAJKcPsFN9i6nQUpEHtjP
+FuogSTqNG4OczJL2DHesgHLPvxMsB0HPQ7ESxNDlXjU89YJO/i+lrwQAsyCEwl7M
+A8hToVy4rHKmRu69GnoIwhPopKuqvcqIjhMRE5WqFjg8xJIKZtReS8FooYqh72cS
+KtdDCp50thz+kgkRvKHrEQPUEHXtDWQTjVoifvYqihAPX2/hks0YgPti4XEj155D
+Zx1n+U4nLjKvy6d2Od4/IPnlidRcQiUhoIichUf/nxKbJituJjcqTnlQvULliu5S
+DH/5TXQmRaOAr9carjPnnSbcYuMHTYWzA1CvrTSV6s2iIJPhGa2jsHxJN4anC7m+
+DTALgbX4zubQO61eqmYR+Tb8yrvIAfHx8sI2JqQiK72UkDiW+etToIftE1UCIKlp
+LzdajGRWNlqdtNDOwKH9AWV0gjH0pQkQFVJzw0Tk6UYPe8TBhwjfno1YumBq1PB7
+5NQ95+mYyOaOr9weGRL7swxpwE/l2iM4biiPRv3S2ISnXQ==
+=RX2B
+-----END PGP SIGNATURE-----
