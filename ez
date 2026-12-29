@@ -181,32 +181,36 @@ def details(target):
 
 def project_type():
     files = set(os.listdir("."))
-    if "settings.gradle" in files or "settings.gradle.kts" in files or "build.gradle" in files or "build.gradle.kts" in files:
+
+    if any(x in files for x in (
+        "settings.gradle", "settings.gradle.kts",
+        "build.gradle", "build.gradle.kts"
+    )):
         return "Android"
+
     if "package.json" in files:
         return "JavaScript / Node"
+
     if "composer.json" in files:
         return "PHP"
+
     if "requirements.txt" in files or "pyproject.toml" in files:
         return "Python"
+
     if "Cargo.toml" in files:
         return "Rust"
+
     if "go.mod" in files:
         return "Go"
-    if "index.html" in files:
-        return "HTML / Website"
 
-    for name in files:
-        if name.endswith(".py"):
-            return "Python"
-        try:
-            with open(name, "r", errors="ignore") as f:
-                if f.readline().startswith("#!") and "python" in f.readline().lower():
-                    return "Python"
-        except (OSError, IsADirectoryError):
-            pass
+    if "index.html" in files:
+        return "Website"
+
+    if any(name.endswith(".py") for name in files):
+        return "Python"
 
     return "Unknown"
+
 
 def project_info():
     print("\nPROJECT:", os.path.basename(os.getcwd()))
@@ -215,73 +219,126 @@ def project_info():
 
 def build_project():
     kind = project_type()
+
     if kind == "Android":
-        if os.path.isfile("gradlew"):
-            command = ["bash", "./gradlew", "assembleDebug"]
-        else:
-            command = ["gradle", "assembleDebug"]
-    elif kind == "JavaScript / Node.js":
+        command = (
+            ["bash", "./gradlew", "assembleDebug"]
+            if os.path.isfile("gradlew")
+            else ["gradle", "assembleDebug"]
+        )
+
+    elif kind == "JavaScript / Node":
+        if not os.path.isfile("package.json"):
+            print("package.json not found.")
+            return
         if not os.path.isdir("node_modules"):
             print("Dependencies missing. Run: npm install")
             return
+
+        with open("package.json", encoding="utf-8") as f:
+            scripts = json.load(f).get("scripts", {})
+
+        if "build" not in scripts:
+            print("No build script found in package.json.")
+            return
         command = ["npm", "run", "build"]
+
     elif kind == "Rust":
         command = ["cargo", "build"]
+
     elif kind == "Go":
         command = ["go", "build", "./..."]
+
     else:
-        print("No automatic build configured for:", kind)
+        print("No build command available for this project.")
         return
 
     subprocess.run(command)
 
+
 def run_project():
     kind = project_type()
-    if kind == "JavaScript / Node.js":
-        if not os.path.isdir("node_modules"):
-            print("Run: npm install")
+
+    if kind == "JavaScript / Node":
+        if not os.path.isfile("package.json"):
+            print("package.json not found.")
             return
-        with open("package.json") as f:
+        if not os.path.isdir("node_modules"):
+            print("Dependencies missing. Run: npm install")
+            return
+
+        with open("package.json", encoding="utf-8") as f:
             scripts = json.load(f).get("scripts", {})
-        script = "dev" if "dev" in scripts else "start" if "start" in scripts else None
-        if script:
-            subprocess.run(["npm", "run", script, "--", "--host", "0.0.0.0"])
+
+        if "dev" in scripts:
+            subprocess.run(
+                ["npm", "run", "dev", "--", "--host", "127.0.0.1"]
+            )
+        elif "start" in scripts:
+            subprocess.run(["npm", "run", "start"])
         else:
             print("No dev or start script found.")
+
     elif kind == "Python":
-        entry = next((x for x in ["main.py", "app.py", "manage.py"] if os.path.isfile(x)), None)
-        if entry:
-            subprocess.run(["python", entry])
+        for entry in ("main.py", "app.py", "manage.py"):
+            if os.path.isfile(entry):
+                subprocess.run(["python", entry])
+                return
+        print("No main.py, app.py or manage.py found.")
+
+    elif kind == "Website":
+        if shutil.which("php"):
+            subprocess.run(
+                ["php", "-S", "127.0.0.1:8000"]
+            )
         else:
-            print("No main.py, app.py or manage.py found.")
-    elif kind == "Website (HTML)":
-        subprocess.run(["php", "-S", "0.0.0.0:8000"])
+            print("PHP is not installed.")
+
     elif kind == "Android":
-        print("Android project detected. Use 'build' to create its APK.")
+        print("Use 'ez build' to build this Android project.")
+
     else:
-        print("No automatic run command configured for:", kind)
+        print("Cannot identify how to run this project.")
+
 
 def test_project():
     kind = project_type()
-    if kind == "JavaScript / Node.js":
-        with open("package.json") as f:
+
+    if kind == "JavaScript / Node":
+        if not os.path.isfile("package.json"):
+            print("package.json not found.")
+            return
+        if not os.path.isdir("node_modules"):
+            print("Dependencies missing. Run: npm install")
+            return
+
+        with open("package.json", encoding="utf-8") as f:
             scripts = json.load(f).get("scripts", {})
+
         if "test" in scripts:
             subprocess.run(["npm", "test"])
         else:
             print("No test script found.")
+
     elif kind == "Python":
         subprocess.run(["python", "-m", "unittest", "discover"])
+
     elif kind == "Android":
-        task = ["bash", "./gradlew", "test"] if os.path.isfile("gradlew") else ["gradle", "test"]
-        subprocess.run(task)
+        command = (
+            ["bash", "./gradlew", "test"]
+            if os.path.isfile("gradlew")
+            else ["gradle", "test"]
+        )
+        subprocess.run(command)
+
     elif kind == "Rust":
         subprocess.run(["cargo", "test"])
+
     elif kind == "Go":
         subprocess.run(["go", "test", "./..."])
-    else:
-        print("No automatic tests configured for:", kind)
 
+    else:
+        print("No test command available for this project.")
 
 
 def git_command(args):
@@ -310,18 +367,22 @@ def find_repos():
 
 def package_command(action, args=None):
     args = args or []
+
     commands = {
-        "install": ["pkg", "install", "-y"] + args,
-        "remove": ["pkg", "uninstall", "-y"] + args,
+        "install": ["pkg", "install"] + args,
+        "remove": ["pkg", "uninstall"] + args,
         "update": ["pkg", "update"],
-        "upgrade": ["pkg", "upgrade", "-y"],
+        "upgrade": ["pkg", "upgrade"],
         "packages": ["pkg", "list-installed"],
         "search": ["pkg", "search"] + args,
     }
+
     if action in ("install", "remove", "search") and not args:
         print("Package name required.")
         return
+
     subprocess.run(commands[action])
+
 
 def help_menu():
     print("""
@@ -329,26 +390,10 @@ EZ COMMANDS
 
 show [PLACE]          List files and folders
 locate NAME           Search files and folders
-go NUMBER/PLACE       Open a folder
+go NUMBER/PLACE       Enter a folder
+back                  Go to parent folder
 open NUMBER           Open file with app chooser
 details NUMBER        Show file information
-project               Detect current project
-build                 Build current project
-run                   Run current project
-test                  Test current project
-clone URL             Clone a repository
-status                Show Git status
-commit MESSAGE        Save Git changes
-push                  Push to GitHub
-pull                  Pull latest changes
-repos                 Find local repositories
-install PACKAGE       Install a package
-remove PACKAGE        Remove a package
-update                Update package lists
-upgrade               Upgrade packages
-packages              List installed packages
-search PACKAGE        Search packages
-back                  Go to parent folder
 location              Show current location
 new NAME              Create folder
 create NAME           Create empty file
@@ -357,134 +402,205 @@ move NUMBER to PLACE  Move selected item
 rename NUMBER NEW     Rename selected item
 delete NUMBER         Delete selected item
 read NUMBER           Read text file
+
+PROJECT COMMANDS
+
+project               Detect current project
+build                 Build current project
+run                   Run current project
+test                  Test current project
+
+GIT COMMANDS
+
+clone URL             Clone a repository
+status                Show Git status
+commit MESSAGE        Commit changes
+push                  Push changes
+pull                  Pull changes
+repos                 Find local repositories
+
+PACKAGE COMMANDS
+
+install PACKAGE       Install a package
+remove PACKAGE        Remove a package
+search PACKAGE        Search packages
+update                Update package lists
+upgrade               Upgrade packages
+packages              List installed packages
+
+OTHER
+
+external on/off/status Manage external app access
 help                  Show commands
-exit                  Close EZ
 
 PLACES
 Home, Termux, Download, Pictures,
 Documents, Movies, Music
 
-Normal Termux commands also work.
+Native Termux commands run directly in Termux.
 """)
 
-if len(sys.argv) == 1:
-    print("EZ Command Language")
-    print("Type 'help' for commands.")
+try:
+    if len(sys.argv) < 2:
+        print("EZ Command Language")
+        print("Usage: ez COMMAND")
+        sys.exit(0)
 
-while True:
-    try:
-        command = shlex.join(sys.argv[1:]) if len(sys.argv) > 1 else input("EZ > ").strip()
-        if not command:
-            continue
+    parts = sys.argv[1:]
+    action = parts[0].lower()
 
-        parts = shlex.split(command)
-        action = parts[0].lower()
+    if action == "external" and len(parts) >= 2:
+        mode = parts[-1].lower()
+        if mode not in ("on", "off", "status"):
+            raise ValueError("Use external on/off/status")
+        external_access(mode)
 
-        if action == "external" and len(parts) >= 2:
-            mode = parts[-1].lower()
-            if mode not in ("on", "off", "status"):
-                raise ValueError("Use external access on/off/status")
-            external_access(mode)
-        elif action == "exit":
-            break
-        elif action == "help":
-            help_menu()
-        elif action == "show":
-            show(" ".join(parts[1:]) if len(parts) > 1 else ".")
-        elif action == "locate" and len(parts) > 1:
-            locate(" ".join(parts[1:]))
-        elif action == "location" or action == "path":
-            print(os.getcwd())
-        elif action == "cd":
-            os.chdir(os.path.expanduser(" ".join(parts[1:]) if len(parts) > 1 else "~"))
-            selected = []
-            print(os.getcwd())
-        elif action == "clear":
-            os.system("clear")
-        elif action == "back":
-            os.chdir("..")
-            selected = []
-            print(os.getcwd())
-        elif action == "go" and len(parts) > 1:
-            target = resolve(" ".join(parts[1:]))
-            if not os.path.isdir(target):
-                raise ValueError("That item is not a folder")
-            os.chdir(target)
-            selected = []
-            print(os.getcwd())
-        elif action == "open" and len(parts) > 1:
-            open_file(resolve(" ".join(parts[1:])))
-        elif action == "details" and len(parts) > 1:
-            details(resolve(" ".join(parts[1:])))
-        elif action == "project":
-            project_info()
-        elif action == "build":
-            build_project()
-        elif action == "run":
-            run_project()
-        elif action == "test":
-            test_project()
-        elif action == "clone" and len(parts) >= 2:
-            git_command(["clone"] + parts[1:])
-        elif action == "status":
-            git_command(["status"])
-        elif action == "commit" and len(parts) > 1:
-            git_command(["add", "-A"])
-            git_command(["commit", "-m", " ".join(parts[1:])])
-        elif action == "push":
-            git_command(["push"])
-        elif action == "pull":
-            git_command(["pull"])
-        elif action == "repos":
-            find_repos()
-        elif action in ("install", "remove", "search"):
-            package_command(action, parts[1:])
-        elif action in ("update", "upgrade", "packages"):
-            package_command(action)
-        elif action == "new" and len(parts) > 1:
-            os.makedirs(path(" ".join(parts[1:])), exist_ok=True)
-            print("Folder created.")
-        elif action == "create" and len(parts) > 1:
-            with open(path(" ".join(parts[1:])), "a"):
-                pass
-            print("File created.")
-        elif action in ("copy", "move") and "to" in parts:
-            i = parts.index("to")
-            source = resolve(" ".join(parts[1:i]))
-            destination = path(" ".join(parts[i+1:]))
-            if os.path.isdir(destination):
-                destination = os.path.join(destination, os.path.basename(source))
-            if action == "copy":
-                if os.path.isdir(source):
-                    shutil.copytree(source, destination)
-                else:
-                    shutil.copy2(source, destination)
+    elif action == "help":
+        help_menu()
+
+    elif action == "show":
+        show(" ".join(parts[1:]) if len(parts) > 1 else ".")
+
+    elif action == "locate" and len(parts) > 1:
+        locate(" ".join(parts[1:]))
+
+    elif action in ("location", "path"):
+        print(os.getcwd())
+
+    elif action == "go" and len(parts) > 1:
+        target = resolve(" ".join(parts[1:]))
+        if not os.path.isdir(target):
+            raise ValueError("That item is not a folder")
+        print("Use the Termux go function to change directories.")
+
+    elif action == "open" and len(parts) > 1:
+        open_file(resolve(" ".join(parts[1:])))
+
+    elif action == "details" and len(parts) > 1:
+        details(resolve(" ".join(parts[1:])))
+
+    elif action == "project":
+        project_info()
+
+    elif action == "build":
+        build_project()
+
+    elif action == "run":
+        run_project()
+
+    elif action == "test":
+        test_project()
+
+    elif action == "clone" and len(parts) >= 2:
+        git_command(["clone"] + parts[1:])
+
+    elif action == "status":
+        git_command(["status"])
+
+    elif action == "commit" and len(parts) > 1:
+        git_command(["add", "-A"])
+        git_command(["commit", "-m", " ".join(parts[1:])])
+
+    elif action == "push":
+        git_command(["push"])
+
+    elif action == "pull":
+        git_command(["pull"])
+
+    elif action == "repos":
+        find_repos()
+
+    elif action in ("install", "remove", "search"):
+        package_command(action, parts[1:])
+
+    elif action in ("update", "upgrade", "packages"):
+        package_command(action)
+
+    elif action == "new" and len(parts) > 1:
+        os.makedirs(path(" ".join(parts[1:])), exist_ok=True)
+        print("Folder created.")
+
+    elif action == "create" and len(parts) > 1:
+        with open(path(" ".join(parts[1:])), "a"):
+            pass
+        print("File created.")
+
+    elif action in ("copy", "move") and "to" in parts:
+        i = parts.index("to")
+        source = resolve(" ".join(parts[1:i]))
+        destination = path(" ".join(parts[i+1:]))
+
+        if not os.path.exists(source):
+            raise ValueError("Source does not exist")
+
+        if os.path.isdir(destination):
+            destination = os.path.join(
+                destination, os.path.basename(source)
+            )
+
+        if os.path.exists(destination):
+            raise ValueError("Destination already exists")
+
+        if action == "copy":
+            if os.path.isdir(source):
+                shutil.copytree(source, destination)
             else:
-                shutil.move(source, destination)
-            print("Completed.")
-        elif action == "rename" and len(parts) >= 3:
-            source = resolve(parts[1])
-            destination = os.path.join(os.path.dirname(source), " ".join(parts[2:]))
-            os.rename(source, destination)
-            print("Renamed.")
-        elif action == "delete" and len(parts) > 1:
-            target = resolve(" ".join(parts[1:]))
-            if input(f"Delete {target}? (yes/no): ").lower() == "yes":
-                if os.path.isdir(target):
-                    shutil.rmtree(target)
-                else:
-                    os.remove(target)
-                print("Deleted.")
-        elif action == "read" and len(parts) > 1:
-            with open(resolve(" ".join(parts[1:])), encoding="utf-8") as f:
-                print(f.read())
+                shutil.copy2(source, destination)
         else:
-            subprocess.run(command, shell=True, cwd=os.getcwd())
+            shutil.move(source, destination)
 
-    except (KeyboardInterrupt, EOFError):
-        print("\nUse 'exit' to close EZ.")
-    except Exception as error:
-        print("Error:", error)
+        print("Completed.")
 
-    if len(sys.argv) > 1:
-        break
+    elif action == "rename" and len(parts) >= 3:
+        source = resolve(parts[1])
+        destination = os.path.join(
+            os.path.dirname(source), " ".join(parts[2:])
+        )
+
+        if not os.path.exists(source):
+            raise ValueError("Source does not exist")
+        if os.path.exists(destination):
+            raise ValueError("Destination already exists")
+
+        os.rename(source, destination)
+        print("Renamed.")
+
+    elif action == "delete" and len(parts) > 1:
+        target = os.path.abspath(resolve(" ".join(parts[1:])))
+        protected = {
+            os.path.abspath(HOME),
+            os.path.abspath(STORAGE),
+            os.path.abspath("/"),
+            os.path.abspath(os.environ.get("PREFIX", "/")),
+        }
+
+        if target in protected:
+            raise ValueError("This location is protected.")
+
+        if not os.path.exists(target):
+            raise ValueError("File or folder does not exist")
+
+        confirm = input(
+            f"Delete {target}? Type YES to confirm: "
+        )
+
+        if confirm == "YES":
+            if os.path.isdir(target) and not os.path.islink(target):
+                shutil.rmtree(target)
+            else:
+                os.remove(target)
+            print("Deleted.")
+        else:
+            print("Cancelled.")
+
+    elif action == "read" and len(parts) > 1:
+        with open(resolve(" ".join(parts[1:])), encoding="utf-8") as f:
+            print(f.read())
+
+    else:
+        print(f"Unknown EZ command: {action}")
+
+except (KeyboardInterrupt, EOFError):
+    print("\nCancelled.")
+except Exception as error:
+    print("Error:", error)

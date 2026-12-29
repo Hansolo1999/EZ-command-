@@ -1,61 +1,54 @@
 # EZ Command Language
 
-A custom command language for Termux.
-EZ commands work alongside normal Termux commands.
+A custom command layer for Termux.
+EZ adds convenient commands while keeping native Termux commands unchanged.
 
-## 1. EZ Commands
-
-| EZ Command | Termux Equivalent | Purpose |
-|---|---|---|
-| `show` | `ls` | List current folder |
-| `show Download` | `ls ~/storage/downloads` | List Downloads |
-| `locate git` | `find ~/storage -iname '*git*'` | Search files and folders |
-| `go 1` | `cd FOLDER_PATH` | Open numbered folder |
-| `go Download` | `cd ~/storage/downloads` | Open Downloads |
-| `back` | `cd ..` | Go to parent folder |
-| `location` | `pwd` | Show current location |
-| `new myfolder` | `mkdir myfolder` | Create folder |
-| `create file.txt` | `touch file.txt` | Create file |
-| `copy 1 to Home` | `cp -r SOURCE ~` | Copy selected item |
-| `move 1 to Home` | `mv SOURCE ~` | Move selected item |
-| `rename 1 newname.txt` | `mv OLD NEW` | Rename selected item |
-| `delete 1` | `rm -r SOURCE` | Delete selected item |
-| `read 1` | `cat FILE_PATH` | Read text file |
-| `help` | `help` | Show EZ commands |
-| `exit` | `exit` | Close EZ |
-
-## 2. Normal Termux Commands
-
-These commands can also be used inside EZ.
+## EZ Commands
 
 | Command | Purpose |
 |---|---|
-| `ls` | List files |
-| `cd` | Change directory |
-| `pwd` | Show current directory |
-| `mkdir` | Create folder |
-| `touch` | Create file |
-| `cp` | Copy files |
-| `mv` | Move or rename |
-| `rm` | Delete files |
-| `cat` | Read files |
-| `grep` | Search text |
-| `find` | Find files |
-| `chmod` | Change permissions |
-| `pkg` | Manage packages |
-| `apt` | Package management |
-| `git` | Git version control |
-| `python` | Run Python |
-| `pip` | Install Python packages |
-| `curl` | Transfer data |
-| `wget` | Download files |
-| `tar` | Archive files |
-| `unzip` | Extract ZIP files |
-| `zip` | Create ZIP files |
-| `ssh` | Remote connection |
-| `ffmpeg` | Process media |
+| `ez help` | Show available commands |
+| `show` | List current folder |
+| `show Download` | List Downloads |
+| `locate git` | Search files and folders |
+| `go 1` | Enter a numbered folder |
+| `go Download` | Enter Downloads |
+| `back` | Go to parent folder |
+| `location` | Show current directory |
+| `new myfolder` | Create a folder |
+| `create file.txt` | Create a file |
+| `open 1` | Open a file |
+| `details 1` | Show file details |
+| `copy 1 to Home` | Copy an item |
+| `move 1 to Home` | Move an item |
+| `rename 1 newname.txt` | Rename an item |
+| `delete 1` | Delete an item with confirmation |
+| `read 1` | Read a text file |
+| `project` | Detect current project |
+| `build` | Build current project |
+| `run` | Run current project |
+| `test` | Test current project |
+| `clone URL` | Clone a Git repository |
+| `status` | Git status |
+| `commit MESSAGE` | Commit changes |
+| `push` | Push Git changes |
+| `pull` | Pull Git changes |
+| `repos` | Find Git repositories |
+| `install PACKAGE` | Install a Termux package |
+| `remove PACKAGE` | Remove a Termux package |
+| `search PACKAGE` | Search Termux packages |
+| `update` | Update package lists |
+| `upgrade` | Upgrade packages |
+| `packages` | List installed packages |
+| `external on/off/status` | Manage external app access |
 
-## 3. Available Places
+## Native Termux Commands
+
+Normal commands such as `ls`, `cd`, `git`, `python`, `npm`, `pkg`, and `ffmpeg` continue to work directly in Termux.
+
+EZ does not replace native commands.
+
+## Available Places
 
 | Place | Location |
 |---|---|
@@ -67,28 +60,26 @@ These commands can also be used inside EZ.
 | Movies | Android Movies |
 | Music | Android Music |
 
-## 4. Numbered Selection
+## Numbered Selection
 
-Use `show` or `locate` to get numbered results.
+Use `show` or `locate` to create numbered results.
 
 Example:
 
     show Download
     go 1
 
-The number refers to the latest listing.
+The number refers to the latest saved selection.
 
-## 5. Important Notes
+## Important Notes
 
-- EZ commands and normal Termux commands coexist.
-- Search is case-insensitive and supports partial names.
-- Numbered selections use full file paths.
-- Normal shell commands run through a separate process.
-- Normal `cd` commands do not permanently change EZ's directory.
-- File operations require appropriate Android storage permissions.
+- EZ commands work alongside native Termux commands.
+- `go` and `back` are Bash functions.
+- File deletion requires explicit confirmation.
+- Important directories are protected from EZ deletion.
+- Project commands support Android, JavaScript, Python, PHP, Rust and Go projects.
+- Android shared-storage access requires appropriate Termux permissions.
 
-## 6. Launch EZ
+## Launch
 
-    cd ~/EZ
-    ./ez
-
+    ez help
